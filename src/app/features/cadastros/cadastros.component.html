@@ -1,0 +1,350 @@
+<h1>Cadastros</h1>
+
+<div class="tabs" role="tablist">
+  <button
+    type="button"
+    class="tab-btn"
+    [class.active]="activeTab() === 'musicos'"
+    (click)="selectTab('musicos')"
+  >
+    Músicos
+  </button>
+  <button
+    type="button"
+    class="tab-btn"
+    [class.active]="activeTab() === 'instrumentos'"
+    (click)="selectTab('instrumentos')"
+  >
+    Instrumentos
+  </button>
+  @if (authService.isAdmin()) {
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeTab() === 'usuarios'"
+      (click)="selectTab('usuarios')"
+    >
+      Usuários
+    </button>
+  }
+</div>
+
+<!-- ABA MÚSICOS -->
+@if (activeTab() === 'musicos') {
+  <div class="card">
+    <form class="row" [formGroup]="musicianFilterForm" (ngSubmit)="filterMusicians()">
+      <div class="field field-grow">
+        <label for="mf-nome">Nome</label>
+        <input id="mf-nome" type="text" placeholder="Buscar músico" formControlName="nome" />
+      </div>
+      <div class="field">
+        <label for="mf-status">Status</label>
+        <select id="mf-status" formControlName="status">
+          <option value="">Todos</option>
+          <option value="ACTIVE">Ativos</option>
+          <option value="INACTIVE">Inativos</option>
+        </select>
+      </div>
+      <button type="submit">Filtrar</button>
+    </form>
+  </div>
+
+  @if (authService.isAdmin()) {
+    <div class="card">
+      <h2>{{ editingMusicianId() ? 'Editar músico' : 'Novo músico' }}</h2>
+      <form [formGroup]="musicianForm" (ngSubmit)="saveMusician()">
+        <div class="row mb-12">
+          <div class="field field-grow">
+            <label for="m-nome">Nome</label>
+            <input id="m-nome" type="text" maxlength="100" formControlName="nome" />
+          </div>
+          <div class="field field-grow">
+            <label for="m-desc">Descrição</label>
+            <input id="m-desc" type="text" maxlength="255" formControlName="descricao" />
+          </div>
+        </div>
+
+        <div class="field mb-12">
+          <label>Instrumentos que toca</label>
+          @if (activeInstruments().length === 0) {
+            <p class="muted">Nenhum instrumento ativo cadastrado.</p>
+          } @else {
+            <div class="checkbox-grid">
+              @for (inst of activeInstruments(); track inst.id) {
+                <label class="checkbox-item">
+                  <input
+                    type="checkbox"
+                    [checked]="selectedInstrumentIds().includes(inst.id)"
+                    (change)="toggleMusicianInstrument(inst.id)"
+                  />
+                  {{ inst.nome }}
+                </label>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="row">
+          <button type="submit" [disabled]="musicianForm.invalid || savingMusician()">
+            {{ savingMusician() ? 'Salvando...' : editingMusicianId() ? 'Atualizar' : 'Cadastrar' }}
+          </button>
+          @if (editingMusicianId()) {
+            <button type="button" class="btn-secondary" (click)="resetMusicianForm()">
+              Cancelar edição
+            </button>
+          }
+        </div>
+      </form>
+    </div>
+  }
+
+  <div class="card">
+    @if (loadingMusicians()) {
+      <p class="muted">Carregando músicos...</p>
+    } @else if (musicians().length === 0) {
+      <p class="muted">Nenhum músico encontrado.</p>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>Instrumentos</th>
+            <th>Status</th>
+            @if (authService.isAdmin()) {
+              <th>Ações</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of musicians(); track m.id) {
+            <tr>
+              <td>
+                <strong>{{ m.nome }}</strong>
+                @if (m.descricao) {
+                  <div class="muted">{{ m.descricao }}</div>
+                }
+              </td>
+              <td>{{ formatMusicianInstruments(m) }}</td>
+              <td>
+                <span class="badge" [class.badge-inactive]="m.status === 'INACTIVE'">
+                  {{ m.status === 'ACTIVE' ? 'Ativo' : 'Inativo' }}
+                </span>
+              </td>
+              @if (authService.isAdmin()) {
+                <td>
+                  <div class="actions-cell">
+                    <button
+                      type="button"
+                      class="btn-secondary btn-sm"
+                      (click)="editMusician(m)"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-secondary btn-sm"
+                      (click)="toggleMusicianStatus(m)"
+                    >
+                      {{ m.status === 'ACTIVE' ? 'Desativar' : 'Reativar' }}
+                    </button>
+                  </div>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <app-pagination [meta]="musiciansMeta()" (pageChange)="goMusiciansPage($event)" />
+    }
+  </div>
+}
+
+<!-- ABA INSTRUMENTOS -->
+@if (activeTab() === 'instrumentos') {
+  @if (authService.isAdmin()) {
+    <div class="card">
+      <form class="row" [formGroup]="createInstrumentForm" (ngSubmit)="createInstrument()">
+        <div class="field field-grow">
+          <label for="i-novo-nome">Novo instrumento</label>
+          <input
+            id="i-novo-nome"
+            type="text"
+            maxlength="100"
+            placeholder="Ex.: Violão, Teclado, Bateria"
+            formControlName="nome"
+          />
+        </div>
+        <button type="submit" [disabled]="createInstrumentForm.invalid || savingInstrument()">
+          Adicionar instrumento
+        </button>
+      </form>
+    </div>
+  }
+
+  <div class="card">
+    @if (loadingInstruments()) {
+      <p class="muted">Carregando instrumentos...</p>
+    } @else if (instruments().length === 0) {
+      <p class="muted">Nenhum instrumento cadastrado.</p>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>Status</th>
+            @if (authService.isAdmin()) {
+              <th>Ações</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (inst of instruments(); track inst.id) {
+            <tr>
+              <td>
+                @if (editingInstrumentId() === inst.id) {
+                  <form class="row" [formGroup]="editInstrumentForm" (ngSubmit)="saveInstrumentEdit(inst)">
+                    <input type="text" maxlength="100" formControlName="nome" />
+                    <select formControlName="status" style="width: 130px">
+                      <option value="ACTIVE">Ativo</option>
+                      <option value="INACTIVE">Inativo</option>
+                    </select>
+                    <button type="submit" class="btn-sm" [disabled]="editInstrumentForm.invalid || savingInstrument()">
+                      Salvar
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-secondary btn-sm"
+                      (click)="cancelInstrumentEdit()"
+                    >
+                      Cancelar
+                    </button>
+                  </form>
+                } @else {
+                  {{ inst.nome }}
+                }
+              </td>
+              <td>
+                <span class="badge" [class.badge-inactive]="inst.status === 'INACTIVE'">
+                  {{ inst.status === 'ACTIVE' ? 'Ativo' : 'Inativo' }}
+                </span>
+              </td>
+              @if (authService.isAdmin()) {
+                <td>
+                  <div class="actions-cell">
+                    <button
+                      type="button"
+                      class="btn-secondary btn-sm"
+                      (click)="startInstrumentEdit(inst)"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-danger btn-sm"
+                      (click)="deleteInstrument(inst.id)"
+                    >
+                      Excluir
+                    </button>
+                  </div>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <app-pagination [meta]="instrumentsMeta()" (pageChange)="goInstrumentsPage($event)" />
+    }
+  </div>
+}
+
+<!-- ABA USUÁRIOS (SOMENTE ADMIN) -->
+@if (activeTab() === 'usuarios' && authService.isAdmin()) {
+  <div class="card">
+    <h2>Novo usuário</h2>
+    <form [formGroup]="createUserForm" (ngSubmit)="createUser()">
+      <div class="row mb-12">
+        <div class="field field-grow">
+          <label for="u-nome">Nome</label>
+          <input id="u-nome" type="text" maxlength="100" formControlName="nome" />
+        </div>
+        <div class="field field-grow">
+          <label for="u-email">E-mail</label>
+          <input id="u-email" type="email" maxlength="255" formControlName="email" />
+        </div>
+        <div class="field">
+          <label for="u-senha">Senha (mín. 6)</label>
+          <input id="u-senha" type="password" maxlength="100" formControlName="senha" />
+        </div>
+        <div class="field">
+          <label for="u-role">Perfil</label>
+          <select id="u-role" formControlName="role">
+            <option value="USER">USER</option>
+            <option value="ADMIN">ADMIN</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="submit" [disabled]="createUserForm.invalid || savingUser()">
+        {{ savingUser() ? 'Criando...' : 'Criar usuário' }}
+      </button>
+    </form>
+  </div>
+
+  <div class="card">
+    @if (loadingUsers()) {
+      <p class="muted">Carregando usuários...</p>
+    } @else if (users().length === 0) {
+      <p class="muted">Nenhum usuário encontrado.</p>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>E-mail</th>
+            <th>Perfil</th>
+            <th>Status</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of users(); track u.id) {
+            <tr>
+              <td>{{ u.nome }}</td>
+              <td>{{ u.email }}</td>
+              <td>
+                <span class="badge">{{ u.role }}</span>
+              </td>
+              <td>
+                <span class="badge" [class.badge-inactive]="u.status === 'INACTIVE'">
+                  {{ u.status === 'ACTIVE' ? 'Ativo' : 'Inativo' }}
+                </span>
+              </td>
+              <td>
+                <div class="actions-cell">
+                  <button
+                    type="button"
+                    class="btn-secondary btn-sm"
+                    (click)="toggleUserRole(u)"
+                  >
+                    {{ u.role === 'ADMIN' ? 'Tornar USER' : 'Tornar ADMIN' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-secondary btn-sm"
+                    (click)="toggleUserStatus(u)"
+                  >
+                    {{ u.status === 'ACTIVE' ? 'Desativar' : 'Ativar' }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <app-pagination [meta]="usersMeta()" (pageChange)="goUsersPage($event)" />
+    }
+  </div>
+}

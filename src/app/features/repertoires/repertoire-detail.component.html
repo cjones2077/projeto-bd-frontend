@@ -1,0 +1,295 @@
+<div class="mb-12">
+  <a routerLink="/repertoires">← Voltar para Repertórios</a>
+</div>
+
+@if (loading()) {
+  <div class="card">
+    <p class="muted">Carregando detalhes do repertório...</p>
+  </div>
+} @else {
+  @if (repertoire(); as rep) {
+  <div class="card">
+    <div class="row-between">
+      <div>
+        <h1>Repertório — {{ rep.data.slice(0, 10) }}</h1>
+        <p class="muted">{{ rep.descricao || 'Sem descrição' }}</p>
+      </div>
+      <span class="badge" [class.badge-inactive]="rep.status === 'INACTIVE'">
+        {{ rep.status === 'ACTIVE' ? 'Ativo' : 'Arquivado' }}
+      </span>
+    </div>
+  </div>
+
+  <!-- Bloco 1: Músicas -->
+  <div class="card">
+    <h2>Bloco 1 — Músicas</h2>
+
+    @if (authService.isAdmin()) {
+      <form class="row mb-12" [formGroup]="addSongForm" (ngSubmit)="addSong()">
+        <div class="field field-grow">
+          <label for="add-song-select">Música ativa</label>
+          <select id="add-song-select" formControlName="musicaId">
+            <option value="">Selecione uma música...</option>
+            @for (song of availableSongs(); track song.id) {
+              <option [value]="song.id">
+                {{ song.titulo }}{{ song.tom ? ' (' + song.tom + ')' : '' }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="add-song-tom">Tom de execução</label>
+          <input
+            id="add-song-tom"
+            type="text"
+            maxlength="10"
+            placeholder="Ex.: G"
+            formControlName="tomExecucao"
+          />
+        </div>
+
+        <button type="submit" [disabled]="addSongForm.invalid || busySongAction()">
+          Adicionar música
+        </button>
+      </form>
+    }
+
+    @if (rep.musicas.length === 0) {
+      <p class="muted">Nenhuma música adicionada a este repertório.</p>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 64px">Ordem</th>
+            <th>Título</th>
+            <th>Tom Original</th>
+            <th>Tom Execução</th>
+            @if (authService.isAdmin()) {
+              <th>Ações</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (song of rep.musicas; track song.musicaId; let i = $index; let last = $last) {
+            <tr>
+              <td>{{ song.ordem ?? i + 1 }}</td>
+              <td>
+                <button
+                  type="button"
+                  class="btn-link"
+                  (click)="openSongModal(song.musicaId)"
+                >
+                  {{ song.titulo }}
+                </button>
+                @if (song.grupoAutor) {
+                  <div class="muted">{{ song.grupoAutor }}</div>
+                }
+              </td>
+              <td>{{ song.tomOriginal || '—' }}</td>
+              <td>
+                @if (editingSongId() === song.musicaId) {
+                  <form class="row" [formGroup]="editSongKeyForm" (ngSubmit)="saveSongKey(song)">
+                    <input
+                      type="text"
+                      maxlength="10"
+                      style="width: 84px"
+                      formControlName="tomExecucao"
+                      placeholder="Tom"
+                    />
+                    <button type="submit" class="btn-sm" [disabled]="busySongAction()">
+                      Salvar
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-secondary btn-sm"
+                      (click)="cancelEditSongKey()"
+                    >
+                      Cancelar
+                    </button>
+                  </form>
+                } @else {
+                  {{ song.tomExecucao || '—' }}
+                }
+              </td>
+              @if (authService.isAdmin()) {
+                <td>
+                  <div class="actions-cell">
+                    <button
+                      type="button"
+                      class="btn-secondary btn-sm"
+                      [disabled]="i === 0 || busySongAction()"
+                      (click)="moveSong(i, -1)"
+                      title="Subir"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-secondary btn-sm"
+                      [disabled]="last || busySongAction()"
+                      (click)="moveSong(i, 1)"
+                      title="Descer"
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-secondary btn-sm"
+                      (click)="startEditSongKey(song)"
+                    >
+                      Alterar tom
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-danger btn-sm"
+                      [disabled]="busySongAction()"
+                      (click)="removeSong(song.musicaId)"
+                    >
+                      Remover
+                    </button>
+                  </div>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  <!-- Bloco 2: Escala de Músicos -->
+  <div class="card">
+    <h2>Bloco 2 — Escala de Músicos</h2>
+
+    @if (authService.isAdmin()) {
+      <form class="row mb-12" [formGroup]="addMusicianForm" (ngSubmit)="addMusician()">
+        <div class="field field-grow">
+          <label for="add-musician-select">Músico ativo</label>
+          <select
+            id="add-musician-select"
+            formControlName="musicoId"
+            (change)="onMusicianSelected($event)"
+          >
+            <option value="">Selecione um músico...</option>
+            @for (m of availableMusicians(); track m.id) {
+              <option [value]="m.id">{{ m.nome }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field field-grow">
+          <label for="add-instrument-select">Instrumento (do músico)</label>
+          <select id="add-instrument-select" formControlName="instrumentoId">
+            <option value="">Selecione o instrumento...</option>
+            @for (inst of selectedMusicianInstruments(); track inst.id) {
+              <option [value]="inst.id">{{ inst.nome }}</option>
+            }
+          </select>
+        </div>
+
+        <button type="submit" [disabled]="addMusicianForm.invalid || busyMusicianAction()">
+          Escalar músico
+        </button>
+      </form>
+    }
+
+    @if (rep.musicos.length === 0) {
+      <p class="muted">Nenhum músico escalado neste repertório.</p>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Músico</th>
+            <th>Instrumento</th>
+            @if (authService.isAdmin()) {
+              <th>Ações</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of rep.musicos; track item.musicoId) {
+            <tr>
+              <td>{{ item.nome }}</td>
+              <td>{{ item.instrumentoNome || '—' }}</td>
+              @if (authService.isAdmin()) {
+                <td>
+                  <button
+                    type="button"
+                    class="btn-danger btn-sm"
+                    [disabled]="busyMusicianAction()"
+                    (click)="removeMusician(item)"
+                  >
+                    Remover
+                  </button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+  }
+}
+
+<!-- Modal simples de visualização da música durante o ensaio -->
+@if (selectedSongModal() || loadingSongModal()) {
+  <div class="modal-backdrop" (click)="closeSongModal()">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      @if (loadingSongModal()) {
+        <p class="muted">Carregando detalhes da música...</p>
+      } @else {
+        @if (selectedSongModal(); as songDetail) {
+        <div class="row-between mb-12">
+          <div>
+            <h2>{{ songDetail.titulo }}</h2>
+            <p class="muted">
+              {{ songDetail.grupoAutor || 'Autor não informado' }}
+              @if (songDetail.tom) {
+                · Tom original: {{ songDetail.tom }}
+              }
+            </p>
+          </div>
+          <button type="button" class="btn-secondary btn-sm" (click)="closeSongModal()">
+            Fechar
+          </button>
+        </div>
+
+        @if (songDetail.descricao) {
+          <p class="mb-12">{{ songDetail.descricao }}</p>
+        }
+
+        <h3>Links</h3>
+        @if (songDetail.links.length === 0) {
+          <p class="muted mb-12">Nenhum link cadastrado.</p>
+        } @else {
+          <ul class="mb-12">
+            @for (link of songDetail.links; track link.id) {
+              <li>
+                <a [href]="link.url" target="_blank" rel="noopener noreferrer">
+                  {{ link.descricao || link.url }}
+                </a>
+              </li>
+            }
+          </ul>
+        }
+
+        <h3>Anexos (Cifras / Letras)</h3>
+        @if (songDetail.anexos.length === 0) {
+          <p class="muted">Nenhum anexo cadastrado.</p>
+        } @else {
+          @for (anexo of songDetail.anexos; track anexo.id) {
+            <div class="mb-12">
+              @if (anexo.nome) {
+                <p><strong>{{ anexo.nome }}</strong></p>
+              }
+              <pre class="attachment-viewer">{{ anexo.conteudo }}</pre>
+            </div>
+          }
+        }
+        }
+      }
+    </div>
+  </div>
+}

@@ -1,0 +1,60 @@
+<div class="auth-wrapper">
+  <div class="card auth-card">
+    <h1>Gestão de Repertórios</h1>
+
+    @if (infoMessage()) {
+      <p class="info-text">{{ infoMessage() }}</p>
+    }
+
+    @if (loadingStatus()) {
+      <p class="muted">Verificando inicialização do sistema...</p>
+    } @else if (statusError()) {
+      <p class="muted">Não foi possível verificar o estado da API.</p>
+      <button type="button" (click)="checkSetupStatus()">Tentar novamente</button>
+    } @else if (!initialized()) {
+      <h2>Configuração Inicial (Administrador)</h2>
+      <p class="muted">
+        Nenhum usuário cadastrado ainda. Crie a conta inicial de administrador.
+      </p>
+
+      <form [formGroup]="setupForm" (ngSubmit)="submitSetup()">
+        <div class="field mb-12">
+          <label for="setup-nome">Nome</label>
+          <input id="setup-nome" type="text" formControlName="nome" />
+        </div>
+
+        <div class="field mb-12">
+          <label for="setup-email">E-mail</label>
+          <input id="setup-email" type="email" formControlName="email" />
+        </div>
+
+        <div class="field mb-12">
+          <label for="setup-senha">Senha (mín. 6 caracteres)</label>
+          <input id="setup-senha" type="password" formControlName="senha" />
+        </div>
+
+        <button type="submit" [disabled]="setupForm.invalid || submitting()">
+          {{ submitting() ? 'Criando...' : 'Criar administrador e entrar' }}
+        </button>
+      </form>
+    } @else {
+      <h2>Entrar</h2>
+
+      <form [formGroup]="loginForm" (ngSubmit)="submitLogin()">
+        <div class="field mb-12">
+          <label for="login-email">E-mail</label>
+          <input id="login-email" type="email" formControlName="email" />
+        </div>
+
+        <div class="field mb-12">
+          <label for="login-senha">Senha</label>
+          <input id="login-senha" type="password" formControlName="senha" />
+        </div>
+
+        <button type="submit" [disabled]="loginForm.invalid || submitting()">
+          {{ submitting() ? 'Entrando...' : 'Entrar' }}
+        </button>
+      </form>
+    }
+  </div>
+</div>

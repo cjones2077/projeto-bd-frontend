@@ -1,0 +1,344 @@
+<div class="row-between mb-12">
+  <h1>Acervo de Músicas</h1>
+  @if (authService.isAdmin()) {
+    <button type="button" (click)="openCreateForm()">Nova música</button>
+  }
+</div>
+
+<div class="card">
+  <form class="row" [formGroup]="filterForm" (ngSubmit)="applyFilters()">
+    <div class="field field-grow">
+      <label for="sf-titulo">Título</label>
+      <input id="sf-titulo" type="text" placeholder="Buscar título" formControlName="titulo" />
+    </div>
+
+    <div class="field field-grow">
+      <label for="sf-autor">Grupo / Autor</label>
+      <input
+        id="sf-autor"
+        type="text"
+        placeholder="Buscar grupo ou autor"
+        formControlName="grupoAutor"
+      />
+    </div>
+
+    <div class="field" style="max-width: 110px">
+      <label for="sf-tom">Tom</label>
+      <input id="sf-tom" type="text" placeholder="Ex.: C" formControlName="tom" />
+    </div>
+
+    <div class="field">
+      <label for="sf-status">Status</label>
+      <select id="sf-status" formControlName="status">
+        <option value="">Todos</option>
+        <option value="ACTIVE">Ativas</option>
+        <option value="INACTIVE">Arquivadas</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <button type="submit">Filtrar</button>
+      <button type="button" class="btn-secondary" (click)="clearFilters()">Limpar</button>
+    </div>
+  </form>
+</div>
+
+@if (showSongForm() && authService.isAdmin()) {
+  <div class="card">
+    <h2>{{ editingSongId() ? 'Editar música' : 'Nova música' }}</h2>
+    <form [formGroup]="songForm" (ngSubmit)="saveSong()">
+      <div class="row mb-12">
+        <div class="field field-grow">
+          <label for="s-titulo">Título</label>
+          <input id="s-titulo" type="text" maxlength="150" formControlName="titulo" />
+        </div>
+
+        <div class="field field-grow">
+          <label for="s-autor">Grupo / Autor</label>
+          <input id="s-autor" type="text" maxlength="150" formControlName="grupoAutor" />
+        </div>
+
+        <div class="field" style="max-width: 120px">
+          <label for="s-tom">Tom</label>
+          <input id="s-tom" type="text" maxlength="10" formControlName="tom" />
+        </div>
+      </div>
+
+      <div class="field mb-12">
+        <label for="s-descricao">Descrição</label>
+        <input id="s-descricao" type="text" maxlength="255" formControlName="descricao" />
+      </div>
+
+      <div class="row">
+        <button type="submit" [disabled]="songForm.invalid || savingSong()">
+          {{ savingSong() ? 'Salvando...' : 'Salvar' }}
+        </button>
+        <button type="button" class="btn-secondary" (click)="cancelSongForm()">Cancelar</button>
+      </div>
+    </form>
+  </div>
+}
+
+<div class="card">
+  @if (loading()) {
+    <p class="muted">Carregando músicas...</p>
+  } @else if (songs().length === 0) {
+    <p class="muted">Nenhuma música encontrada.</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th>Título</th>
+          <th>Grupo / Autor</th>
+          <th>Tom</th>
+          <th>Status</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (song of songs(); track song.id) {
+          <tr>
+            <td>
+              <button type="button" class="btn-link" (click)="openDetailModal(song.id)">
+                {{ song.titulo }}
+              </button>
+            </td>
+            <td>{{ song.grupoAutor || '—' }}</td>
+            <td>{{ song.tom || '—' }}</td>
+            <td>
+              <span class="badge" [class.badge-inactive]="song.status === 'INACTIVE'">
+                {{ song.status === 'ACTIVE' ? 'Ativa' : 'Arquivada' }}
+              </span>
+            </td>
+            <td>
+              <div class="actions-cell">
+                <button
+                  type="button"
+                  class="btn-secondary btn-sm"
+                  (click)="openDetailModal(song.id)"
+                >
+                  Detalhes
+                </button>
+                @if (authService.isAdmin()) {
+                  <button
+                    type="button"
+                    class="btn-secondary btn-sm"
+                    (click)="openEditForm(song)"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-secondary btn-sm"
+                    (click)="toggleStatus(song)"
+                  >
+                    {{ song.status === 'ACTIVE' ? 'Arquivar' : 'Reativar' }}
+                  </button>
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <app-pagination [meta]="meta()" (pageChange)="goToPage($event)" />
+  }
+</div>
+
+<!-- Modal de Detalhes: Links e Anexos -->
+@if (selectedSong() || loadingDetail()) {
+  <div class="modal-backdrop" (click)="closeDetailModal()">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      @if (loadingDetail()) {
+        <p class="muted">Carregando detalhes...</p>
+      } @else {
+        @if (selectedSong(); as detail) {
+        <div class="row-between mb-12">
+          <div>
+            <h2>{{ detail.titulo }}</h2>
+            <p class="muted">
+              {{ detail.grupoAutor || 'Autor não informado' }}
+              @if (detail.tom) {
+                · Tom: {{ detail.tom }}
+              }
+            </p>
+          </div>
+          <button type="button" class="btn-secondary btn-sm" (click)="closeDetailModal()">
+            Fechar
+          </button>
+        </div>
+
+        @if (detail.descricao) {
+          <p class="mb-12">{{ detail.descricao }}</p>
+        }
+
+        <!-- Links -->
+        <div class="card">
+          <h3>Links</h3>
+
+          @if (detail.links.length === 0) {
+            <p class="muted">Nenhum link cadastrado.</p>
+          } @else {
+            <table class="mb-12">
+              <thead>
+                <tr>
+                  <th>Descrição</th>
+                  <th>URL</th>
+                  @if (authService.isAdmin()) {
+                    <th>Ações</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (link of detail.links; track link.id) {
+                  <tr>
+                    <td>{{ link.descricao || '—' }}</td>
+                    <td>
+                      <a [href]="link.url" target="_blank" rel="noopener noreferrer">
+                        {{ link.url }}
+                      </a>
+                    </td>
+                    @if (authService.isAdmin()) {
+                      <td>
+                        <div class="actions-cell">
+                          <button
+                            type="button"
+                            class="btn-secondary btn-sm"
+                            (click)="editLink(link)"
+                          >
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            class="btn-danger btn-sm"
+                            (click)="deleteLink(link.id)"
+                          >
+                            Excluir
+                          </button>
+                        </div>
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+
+          @if (authService.isAdmin()) {
+            <form class="row" [formGroup]="linkForm" (ngSubmit)="saveLink()">
+              <div class="field field-grow">
+                <label for="l-url">URL</label>
+                <input
+                  id="l-url"
+                  type="url"
+                  placeholder="https://..."
+                  formControlName="url"
+                />
+              </div>
+              <div class="field field-grow">
+                <label for="l-desc">Descrição</label>
+                <input
+                  id="l-desc"
+                  type="text"
+                  maxlength="255"
+                  placeholder="Ex.: Vídeo YouTube"
+                  formControlName="descricao"
+                />
+              </div>
+              <div class="row">
+                <button type="submit" [disabled]="linkForm.invalid || savingDetailItem()">
+                  {{ editingLinkId() ? 'Atualizar link' : 'Adicionar link' }}
+                </button>
+                @if (editingLinkId()) {
+                  <button type="button" class="btn-secondary" (click)="cancelEditLink()">
+                    Cancelar
+                  </button>
+                }
+              </div>
+            </form>
+          }
+        </div>
+
+        <!-- Anexos de texto (Cifras/Letras) -->
+        <div class="card" style="margin-bottom: 0">
+          <h3>Anexos de Texto (Cifras / Letras)</h3>
+
+          @if (detail.anexos.length === 0) {
+            <p class="muted">Nenhum anexo cadastrado.</p>
+          } @else {
+            @for (anexo of detail.anexos; track anexo.id) {
+              <div class="mb-12">
+                <div class="row-between mb-12" style="margin-bottom: 6px">
+                  <strong>{{ anexo.nome || 'Anexo #' + anexo.id }}</strong>
+                  @if (authService.isAdmin()) {
+                    <div class="actions-cell">
+                      <button
+                        type="button"
+                        class="btn-secondary btn-sm"
+                        (click)="editAttachment(anexo)"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-danger btn-sm"
+                        (click)="deleteAttachment(anexo.id)"
+                      >
+                        Excluir
+                      </button>
+                    </div>
+                  }
+                </div>
+                <pre class="attachment-viewer">{{ anexo.conteudo }}</pre>
+              </div>
+            }
+          }
+
+          @if (authService.isAdmin()) {
+            <form [formGroup]="attachmentForm" (ngSubmit)="saveAttachment()">
+              <div class="field mb-12">
+                <label for="a-nome">Nome do anexo</label>
+                <input
+                  id="a-nome"
+                  type="text"
+                  maxlength="100"
+                  placeholder="Ex.: Cifra completa"
+                  formControlName="nome"
+                />
+              </div>
+
+              <div class="field mb-12">
+                <label for="a-conteudo">Conteúdo (fonte monoespaçada)</label>
+                <textarea
+                  id="a-conteudo"
+                  rows="8"
+                  maxlength="4000"
+                  class="monospace"
+                  formControlName="conteudo"
+                  placeholder="Cole aqui a cifra ou letra..."
+                ></textarea>
+              </div>
+
+              <div class="row">
+                <button type="submit" [disabled]="attachmentForm.invalid || savingDetailItem()">
+                  {{ editingAttachmentId() ? 'Atualizar anexo' : 'Adicionar anexo' }}
+                </button>
+                @if (editingAttachmentId()) {
+                  <button
+                    type="button"
+                    class="btn-secondary"
+                    (click)="cancelEditAttachment()"
+                  >
+                    Cancelar
+                  </button>
+                }
+              </div>
+            </form>
+          }
+        </div>
+        }
+      }
+    </div>
+  </div>
+}

@@ -1,0 +1,135 @@
+<div class="row-between mb-12">
+  <h1>Repertórios</h1>
+  @if (authService.isAdmin()) {
+    <button type="button" (click)="openCreateForm()">Novo repertório</button>
+  }
+</div>
+
+<div class="card">
+  <form class="row" [formGroup]="filterForm" (ngSubmit)="applyFilters()">
+    <div class="field">
+      <label for="f-dataInicio">Data início</label>
+      <input id="f-dataInicio" type="date" formControlName="dataInicio" />
+    </div>
+
+    <div class="field">
+      <label for="f-dataFim">Data fim</label>
+      <input id="f-dataFim" type="date" formControlName="dataFim" />
+    </div>
+
+    <div class="field field-grow">
+      <label for="f-descricao">Descrição</label>
+      <input
+        id="f-descricao"
+        type="text"
+        placeholder="Buscar por descrição"
+        formControlName="descricao"
+      />
+    </div>
+
+    <div class="field">
+      <label for="f-status">Status</label>
+      <select id="f-status" formControlName="status">
+        <option value="">Todos</option>
+        <option value="ACTIVE">Ativos</option>
+        <option value="INACTIVE">Arquivados</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <button type="submit">Filtrar</button>
+      <button type="button" class="btn-secondary" (click)="clearFilters()">Limpar</button>
+    </div>
+  </form>
+</div>
+
+@if (showForm() && authService.isAdmin()) {
+  <div class="card">
+    <h2>{{ editingId() ? 'Editar repertório' : 'Novo repertório' }}</h2>
+    <form class="row" [formGroup]="upsertForm" (ngSubmit)="saveRepertoire()">
+      <div class="field">
+        <label for="r-data">Data</label>
+        <input id="r-data" type="date" formControlName="data" />
+      </div>
+
+      <div class="field field-grow">
+        <label for="r-descricao">Descrição</label>
+        <input
+          id="r-descricao"
+          type="text"
+          maxlength="255"
+          placeholder="Ex.: Culto de Domingo"
+          formControlName="descricao"
+        />
+      </div>
+
+      <div class="row">
+        <button type="submit" [disabled]="upsertForm.invalid || saving()">
+          {{ saving() ? 'Salvando...' : 'Salvar' }}
+        </button>
+        <button type="button" class="btn-secondary" (click)="cancelForm()">Cancelar</button>
+      </div>
+    </form>
+  </div>
+}
+
+<div class="card">
+  @if (loading()) {
+    <p class="muted">Carregando repertórios...</p>
+  } @else if (repertoires().length === 0) {
+    <p class="muted">Nenhum repertório encontrado.</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Descrição</th>
+          <th>Status</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of repertoires(); track item.id) {
+          <tr>
+            <td>
+              <a [routerLink]="['/repertoires', item.id]">
+                <strong>{{ formatDate(item.data) }}</strong>
+              </a>
+            </td>
+            <td>{{ item.descricao || '—' }}</td>
+            <td>
+              <span class="badge" [class.badge-inactive]="item.status === 'INACTIVE'">
+                {{ item.status === 'ACTIVE' ? 'Ativo' : 'Arquivado' }}
+              </span>
+            </td>
+            <td>
+              <div class="actions-cell">
+                <a [routerLink]="['/repertoires', item.id]">
+                  <button type="button" class="btn-secondary btn-sm">Abrir</button>
+                </a>
+                @if (authService.isAdmin()) {
+                  <button
+                    type="button"
+                    class="btn-secondary btn-sm"
+                    (click)="openEditForm(item)"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-secondary btn-sm"
+                    (click)="toggleStatus(item)"
+                  >
+                    {{ item.status === 'ACTIVE' ? 'Arquivar' : 'Reativar' }}
+                  </button>
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <app-pagination [meta]="meta()" (pageChange)="goToPage($event)" />
+  }
+</div>

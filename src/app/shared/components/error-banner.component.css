@@ -1,0 +1,19 @@
+.error-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 16px;
+  background-color: #fef2f2;
+  border-bottom: 1px solid #fca5a5;
+  color: #991b1b;
+}
+
+.error-banner-content {
+  font-size: 13px;
+}
+
+.error-details {
+  margin: 4px 0 0 18px;
+  padding: 0;
+}

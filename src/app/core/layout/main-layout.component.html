@@ -1,0 +1,63 @@
+<header class="topbar">
+  <div class="topbar-inner">
+    <nav class="nav-links" aria-label="Menu principal">
+      <a routerLink="/repertoires" routerLinkActive="nav-active">Repertórios</a>
+      <a routerLink="/songs" routerLinkActive="nav-active">Músicas</a>
+      <a routerLink="/cadastros" routerLinkActive="nav-active">Cadastros</a>
+    </nav>
+
+    <div class="nav-user">
+      @if (authService.currentUser(); as user) {
+        <span class="muted">{{ user.nome }} ({{ user.role }})</span>
+      }
+      <button type="button" class="btn-link btn-sm" (click)="openPasswordModal()">
+        Alterar senha
+      </button>
+      <button type="button" class="btn-secondary btn-sm" (click)="logout()">Sair</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  @if (notice()) {
+    <div class="notice-box mb-12">
+      <span>{{ notice() }}</span>
+      <button type="button" class="btn-secondary btn-sm" (click)="notice.set(null)">OK</button>
+    </div>
+  }
+  <router-outlet />
+</main>
+
+@if (showPasswordModal()) {
+  <div class="modal-backdrop">
+    <div class="modal-panel modal-panel-sm">
+      <div class="row-between mb-12">
+        <h2>Alterar senha</h2>
+        <button type="button" class="btn-secondary btn-sm" (click)="closePasswordModal()">
+          Fechar
+        </button>
+      </div>
+
+      <form [formGroup]="passwordForm" (ngSubmit)="submitChangePassword()">
+        <div class="field mb-12">
+          <label for="senhaAtual">Senha atual</label>
+          <input id="senhaAtual" type="password" formControlName="senhaAtual" />
+        </div>
+
+        <div class="field mb-12">
+          <label for="senhaNova">Nova senha (mín. 6 caracteres)</label>
+          <input id="senhaNova" type="password" formControlName="senhaNova" />
+        </div>
+
+        <div class="row">
+          <button type="submit" [disabled]="passwordForm.invalid || savingPassword()">
+            {{ savingPassword() ? 'Salvando...' : 'Salvar nova senha' }}
+          </button>
+          <button type="button" class="btn-secondary" (click)="closePasswordModal()">
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

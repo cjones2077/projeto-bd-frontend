@@ -1,0 +1,23 @@
+<div class="pagination">
+  <span class="muted">
+    Página {{ meta().page }} de {{ totalPages() }} — {{ meta().total }} registro(s)
+  </span>
+  <div class="row">
+    <button
+      type="button"
+      class="btn-secondary btn-sm"
+      [disabled]="meta().page <= 1"
+      (click)="pageChange.emit(meta().page - 1)"
+    >
+      Anterior
+    </button>
+    <button
+      type="button"
+      class="btn-secondary btn-sm"
+      [disabled]="meta().page >= totalPages()"
+      (click)="pageChange.emit(meta().page + 1)"
+    >
+      Próxima
+    </button>
+  </div>
+</div>
