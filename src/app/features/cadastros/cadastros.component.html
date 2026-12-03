@@ -147,6 +147,14 @@
                     >
                       {{ m.status === 'ACTIVE' ? 'Desativar' : 'Reativar' }}
                     </button>
+                    <button
+                      type="button"
+                      class="btn-danger btn-sm"
+                      [disabled]="deletingMusicianId() === m.id"
+                      (click)="deleteMusician(m)"
+                    >
+                      Excluir
+                    </button>
                   </div>
                 </td>
               }
@@ -337,6 +345,16 @@
                   >
                     {{ u.status === 'ACTIVE' ? 'Desativar' : 'Ativar' }}
                   </button>
+                  @if (u.id !== authService.currentUser()?.id) {
+                    <button
+                      type="button"
+                      class="btn-danger btn-sm"
+                      [disabled]="deletingUserId() === u.id"
+                      (click)="deleteUser(u)"
+                    >
+                      Excluir
+                    </button>
+                  }
                 </div>
               </td>
             </tr>

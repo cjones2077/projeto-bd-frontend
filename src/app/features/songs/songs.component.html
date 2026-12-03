@@ -134,6 +134,14 @@
                   >
                     {{ song.status === 'ACTIVE' ? 'Arquivar' : 'Reativar' }}
                   </button>
+                  <button
+                    type="button"
+                    class="btn-danger btn-sm"
+                    [disabled]="deletingSongId() === song.id"
+                    (click)="deleteSong(song)"
+                  >
+                    Excluir
+                  </button>
                 }
               </div>
             </td>

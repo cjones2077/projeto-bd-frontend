@@ -28,6 +28,7 @@ export class RepertoiresListComponent implements OnInit {
   readonly showForm = signal(false);
   readonly editingId = signal<number | null>(null);
   readonly currentPage = signal(1);
+  readonly deletingId = signal<number | null>(null);
 
   readonly filterForm = this.fb.group({
     dataInicio: [''],
@@ -147,6 +148,35 @@ export class RepertoiresListComponent implements OnInit {
 
     this.repertoireService.updateStatus(item.id, nextStatus).subscribe({
       next: () => this.loadRepertoires(),
+    });
+  }
+
+  deleteRepertoire(item: RepertoireSummary): void {
+    const label = `${this.formatDate(item.data)}${item.descricao ? ` — ${item.descricao}` : ''}`;
+    if (
+      this.deletingId() ||
+      !confirm(`Excluir o repertório "${label}"? Esta ação não pode ser desfeita.`)
+    ) {
+      return;
+    }
+
+    this.errorBanner.clear();
+    this.deletingId.set(item.id);
+
+    this.repertoireService.remove(item.id).subscribe({
+      next: () => {
+        this.deletingId.set(null);
+        if (this.editingId() === item.id) {
+          this.cancelForm();
+        }
+        if (this.repertoires().length === 1 && this.currentPage() > 1) {
+          this.currentPage.update((page) => page - 1);
+        }
+        this.loadRepertoires();
+      },
+      error: () => {
+        this.deletingId.set(null);
+      },
     });
   }
 

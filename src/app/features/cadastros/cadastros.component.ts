@@ -41,6 +41,7 @@ export class CadastrosComponent implements OnInit {
   readonly editingMusicianId = signal<number | null>(null);
   readonly activeInstruments = signal<Instrument[]>([]);
   readonly selectedInstrumentIds = signal<number[]>([]);
+  readonly deletingMusicianId = signal<number | null>(null);
 
   // Instrumentos
   readonly instruments = signal<Instrument[]>([]);
@@ -56,6 +57,7 @@ export class CadastrosComponent implements OnInit {
   readonly usersPage = signal(1);
   readonly loadingUsers = signal(false);
   readonly savingUser = signal(false);
+  readonly deletingUserId = signal<number | null>(null);
 
   readonly musicianFilterForm = this.fb.group({
     nome: [''],
@@ -206,6 +208,32 @@ export class CadastrosComponent implements OnInit {
     });
   }
 
+  deleteMusician(musician: Musician): void {
+    if (
+      this.deletingMusicianId() ||
+      !confirm(`Excluir o músico "${musician.nome}"? Esta ação não pode ser desfeita.`)
+    ) {
+      return;
+    }
+
+    this.errorBanner.clear();
+    this.deletingMusicianId.set(musician.id);
+
+    this.musicianService.remove(musician.id).subscribe({
+      next: () => {
+        this.deletingMusicianId.set(null);
+        if (this.editingMusicianId() === musician.id) {
+          this.resetMusicianForm();
+        }
+        if (this.musicians().length === 1 && this.musiciansPage() > 1) {
+          this.musiciansPage.update((page) => page - 1);
+        }
+        this.loadMusicians();
+      },
+      error: () => this.deletingMusicianId.set(null),
+    });
+  }
+
   formatMusicianInstruments(musician: Musician): string {
     if (musician.instrumentos.length === 0) {
       return '—';
@@ -342,6 +370,29 @@ export class CadastrosComponent implements OnInit {
     const nextRole: UserRole = user.role === 'ADMIN' ? 'USER' : 'ADMIN';
     this.userService.updateRole(user.id, nextRole).subscribe({
       next: () => this.loadUsers(),
+    });
+  }
+
+  deleteUser(user: User): void {
+    if (
+      this.deletingUserId() ||
+      !confirm(`Excluir o usuário "${user.nome}" (${user.email})? Esta ação não pode ser desfeita.`)
+    ) {
+      return;
+    }
+
+    this.errorBanner.clear();
+    this.deletingUserId.set(user.id);
+
+    this.userService.remove(user.id).subscribe({
+      next: () => {
+        this.deletingUserId.set(null);
+        if (this.users().length === 1 && this.usersPage() > 1) {
+          this.usersPage.update((page) => page - 1);
+        }
+        this.loadUsers();
+      },
+      error: () => this.deletingUserId.set(null),
     });
   }
 

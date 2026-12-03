@@ -122,6 +122,14 @@
                   >
                     {{ item.status === 'ACTIVE' ? 'Arquivar' : 'Reativar' }}
                   </button>
+                  <button
+                    type="button"
+                    class="btn-danger btn-sm"
+                    [disabled]="deletingId() === item.id"
+                    (click)="deleteRepertoire(item)"
+                  >
+                    Excluir
+                  </button>
                 }
               </div>
             </td>

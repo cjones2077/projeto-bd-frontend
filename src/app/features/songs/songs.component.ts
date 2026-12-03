@@ -33,6 +33,7 @@ export class SongsComponent implements OnInit {
   readonly showSongForm = signal(false);
   readonly editingSongId = signal<number | null>(null);
   readonly savingSong = signal(false);
+  readonly deletingSongId = signal<number | null>(null);
 
   readonly loadingDetail = signal(false);
   readonly selectedSong = signal<SongDetail | null>(null);
@@ -172,6 +173,34 @@ export class SongsComponent implements OnInit {
 
     this.songService.updateStatus(song.id, nextStatus).subscribe({
       next: () => this.loadSongs(),
+    });
+  }
+
+  deleteSong(song: SongSummary): void {
+    if (
+      this.deletingSongId() ||
+      !confirm(`Excluir a música "${song.titulo}"? Os links e anexos dela também serão excluídos.`)
+    ) {
+      return;
+    }
+
+    this.errorBanner.clear();
+    this.deletingSongId.set(song.id);
+
+    this.songService.remove(song.id).subscribe({
+      next: () => {
+        this.deletingSongId.set(null);
+        if (this.editingSongId() === song.id) {
+          this.cancelSongForm();
+        }
+        if (this.songs().length === 1 && this.currentPage() > 1) {
+          this.currentPage.update((page) => page - 1);
+        }
+        this.loadSongs();
+      },
+      error: () => {
+        this.deletingSongId.set(null);
+      },
     });
   }
 

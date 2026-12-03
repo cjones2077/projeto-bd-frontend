@@ -2,6 +2,8 @@
 
 Interface web para gestão de repertórios musicais. Consome a API REST do projeto ([projeto-bd-backend](https://github.com/GabrielBraucks/projeto-bd-backend)) e permite montar repertórios por data, escalar músicos com seus instrumentos e consultar links, cifras e letras de cada música.
 
+> **Para rodar o sistema completo (backend + frontend) localmente, siga o guia [COMO-RODAR.md](COMO-RODAR.md).**
+
 ## Stack
 
 - **Angular 19**, com componentes standalone e signals
@@ -57,7 +59,7 @@ src/
 
 ## Pré-requisitos
 
-- **Node.js** 18.19+ (recomendado 20 ou 22)
+- **Node.js** 22+ (o frontend aceita 18.19+, mas o backend exige 22)
 - **npm**
 - **Backend em execução**: por padrão, o frontend espera a API em `http://localhost:3000/api/v1`
 
